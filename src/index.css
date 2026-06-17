@@ -1,0 +1,109 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background-color: #0a0e1a;
+  color: #F1FAEE;
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(26, 34, 56, 0.5);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 140, 66, 0.4);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 140, 66, 0.6);
+}
+
+@layer components {
+  .dashboard-card {
+    @apply relative bg-bg-card backdrop-blur-sm rounded-lg border border-border-glow overflow-hidden;
+    background-image: linear-gradient(135deg, rgba(26, 34, 56, 0.8) 0%, rgba(10, 14, 26, 0.9) 100%);
+  }
+
+  .dashboard-card::before {
+    content: '';
+    @apply absolute top-0 left-0 w-full h-[2px];
+    background: linear-gradient(90deg, transparent 0%, #FF8C42 50%, transparent 100%);
+  }
+
+  .card-title {
+    @apply flex items-center gap-2 text-text-secondary text-sm font-medium pb-3 border-b border-border-glow/50 mb-4;
+  }
+
+  .card-title::before {
+    content: '';
+    @apply w-1 h-4 rounded-sm;
+    background: linear-gradient(180deg, #FF8C42 0%, #FFD166 100%);
+  }
+
+  .glow-text {
+    text-shadow: 0 0 10px rgba(255, 140, 66, 0.6), 0 0 20px rgba(255, 140, 66, 0.3);
+  }
+
+  .glow-text-gold {
+    text-shadow: 0 0 10px rgba(255, 209, 102, 0.6), 0 0 20px rgba(255, 209, 102, 0.3);
+  }
+
+  .corner-decoration {
+    @apply absolute w-4 h-4 border-2 border-accent-orange/50;
+  }
+
+  .corner-tl { @apply top-1 left-1 border-r-0 border-b-0; }
+  .corner-tr { @apply top-1 right-1 border-l-0 border-b-0; }
+  .corner-bl { @apply bottom-1 left-1 border-r-0 border-t-0; }
+  .corner-br { @apply bottom-1 right-1 border-l-0 border-t-0; }
+}
+
+@layer utilities {
+  .text-gradient-orange {
+    background: linear-gradient(135deg, #FF8C42 0%, #FFD166 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .bg-grid {
+    background-image: 
+      linear-gradient(rgba(255, 140, 66, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 140, 66, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  .bg-radial-glow {
+    background: radial-gradient(ellipse at 50% 0%, rgba(255, 140, 66, 0.12) 0%, transparent 60%);
+  }
+}
