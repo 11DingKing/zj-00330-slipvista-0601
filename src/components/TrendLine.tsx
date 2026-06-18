@@ -1,9 +1,9 @@
-import { useMemo } from 'react';
-import * as echarts from 'echarts';
-import { TrendingUp } from 'lucide-react';
-import { useDashboardStore } from '@/store/useDashboardStore';
-import { useECharts } from '@/hooks/useECharts';
-import { computeTrendData } from '@/utils/dataProcessor';
+import { useMemo } from "react";
+import * as echarts from "echarts";
+import { TrendingUp } from "lucide-react";
+import { useDashboardStore } from "@/store/useDashboardStore";
+import { useECharts } from "@/hooks/useECharts";
+import { computeTrendData } from "@/utils/dataProcessor";
 
 export const TrendLine = () => {
   const { crossings, timeRange, refreshTick } = useDashboardStore();
@@ -13,6 +13,10 @@ export const TrendLine = () => {
   }, [crossings, timeRange, refreshTick]);
 
   const option = useMemo<echarts.EChartsOption>(() => {
+    const xData =
+      trendData.length > 0 ? trendData.map((d) => d.label) : ["暂无数据"];
+    const yData = trendData.length > 0 ? trendData.map((d) => d.count) : [null];
+
     return {
       grid: {
         left: 40,
@@ -21,75 +25,79 @@ export const TrendLine = () => {
         bottom: 30,
       },
       tooltip: {
-        trigger: 'axis',
-        backgroundColor: 'rgba(26, 34, 56, 0.95)',
-        borderColor: '#FF8C42',
+        trigger: "axis",
+        backgroundColor: "rgba(26, 34, 56, 0.95)",
+        borderColor: "#FF8C42",
         borderWidth: 1,
-        textStyle: { color: '#F1FAEE' },
+        textStyle: { color: "#F1FAEE" },
         axisPointer: {
-          type: 'line',
-          lineStyle: { color: '#FF8C42', type: 'dashed' },
+          type: "line",
+          lineStyle: { color: "#FF8C42", type: "dashed" },
         },
       },
       xAxis: {
-        type: 'category',
-        data: trendData.map((d) => d.label),
+        type: "category",
+        data: xData,
         axisLine: {
-          lineStyle: { color: 'rgba(255, 140, 66, 0.3)' },
+          lineStyle: { color: "rgba(255, 140, 66, 0.3)" },
         },
         axisTick: { show: false },
-        axisLabel: { color: '#8892b0', fontSize: 11 },
+        axisLabel: { color: "#8892b0", fontSize: 11 },
       },
       yAxis: {
-        type: 'value',
+        type: "value",
+        min: 0,
         splitLine: {
-          lineStyle: { color: 'rgba(255, 255, 255, 0.05)', type: 'dashed' },
+          lineStyle: { color: "rgba(255, 255, 255, 0.05)", type: "dashed" },
         },
         axisLine: { show: false },
         axisTick: { show: false },
-        axisLabel: { color: '#8892b0', fontSize: 11 },
+        axisLabel: { color: "#8892b0", fontSize: 11 },
       },
       series: [
         {
-          type: 'line',
-          data: trendData.map((d) => d.count),
+          type: "line",
+          data: yData,
           smooth: true,
-          symbol: 'circle',
+          symbol: "circle",
           symbolSize: 8,
+          showSymbol: trendData.length > 0,
           lineStyle: {
             width: 3,
             color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-              { offset: 0, color: '#FF8C42' },
-              { offset: 1, color: '#FFD166' },
+              { offset: 0, color: "#FF8C42" },
+              { offset: 1, color: "#FFD166" },
             ]),
-            shadowColor: '#FF8C42',
+            shadowColor: "#FF8C42",
             shadowBlur: 10,
             shadowOffsetY: 5,
+            opacity: trendData.length > 0 ? 1 : 0.3,
           },
           itemStyle: {
-            color: '#FFD166',
-            borderColor: '#FF8C42',
+            color: "#FFD166",
+            borderColor: "#FF8C42",
             borderWidth: 2,
-            shadowColor: '#FF8C42',
+            shadowColor: "#FF8C42",
             shadowBlur: 10,
           },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(255, 140, 66, 0.35)' },
-              { offset: 1, color: 'rgba(255, 140, 66, 0)' },
+              { offset: 0, color: "rgba(255, 140, 66, 0.35)" },
+              { offset: 1, color: "rgba(255, 140, 66, 0)" },
             ]),
+            opacity: trendData.length > 0 ? 1 : 0,
           },
           label: {
-            show: true,
-            position: 'top',
-            color: '#FFD166',
+            show: trendData.length > 0,
+            position: "top",
+            color: "#FFD166",
             fontSize: 12,
-            fontWeight: 'bold',
+            fontWeight: "bold",
           },
         },
       ],
       animationDuration: 1500,
-      animationEasing: 'cubicOut',
+      animationEasing: "cubicOut",
     };
   }, [trendData]);
 
@@ -104,7 +112,9 @@ export const TrendLine = () => {
 
       <div className="card-title">
         <TrendingUp className="w-4 h-4 text-accent-orange" />
-        <span>{timeRange === 'week' ? '近一周' : '近一月'}新增防滑斑马线趋势</span>
+        <span>
+          {timeRange === "week" ? "近一周" : "近一月"}新增防滑斑马线趋势
+        </span>
       </div>
 
       <div ref={chartRef} className="flex-1 min-h-0" />

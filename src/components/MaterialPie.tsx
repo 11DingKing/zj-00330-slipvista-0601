@@ -1,10 +1,10 @@
-import { useMemo } from 'react';
-import * as echarts from 'echarts';
-import { Layers } from 'lucide-react';
-import { useDashboardStore } from '@/store/useDashboardStore';
-import { useECharts } from '@/hooks/useECharts';
-import { computeMaterialStats } from '@/utils/dataProcessor';
-import { formatNumber, formatPercent } from '@/utils/formatters';
+import { useMemo } from "react";
+import * as echarts from "echarts";
+import { Layers } from "lucide-react";
+import { useDashboardStore } from "@/store/useDashboardStore";
+import { useECharts } from "@/hooks/useECharts";
+import { computeMaterialStats } from "@/utils/dataProcessor";
+import { formatNumber, formatPercent } from "@/utils/formatters";
 
 export const MaterialPie = () => {
   const { crossings, materials, refreshTick } = useDashboardStore();
@@ -18,18 +18,33 @@ export const MaterialPie = () => {
   }, [stats]);
 
   const option = useMemo<echarts.EChartsOption>(() => {
+    const pieData =
+      stats.length > 0
+        ? stats.map((s) => ({
+            value: s.area,
+            name: s.materialName,
+            itemStyle: { color: s.color },
+          }))
+        : [
+            {
+              value: 1,
+              name: "暂无数据",
+              itemStyle: { color: "rgba(255, 255, 255, 0.1)" },
+            },
+          ];
+
     return {
       tooltip: { show: false },
       legend: { show: false },
       series: [
         {
-          type: 'pie',
-          radius: ['55%', '78%'],
-          center: ['50%', '50%'],
+          type: "pie",
+          radius: ["55%", "78%"],
+          center: ["50%", "50%"],
           avoidLabelOverlap: false,
           itemStyle: {
             borderRadius: 6,
-            borderColor: '#1a2238',
+            borderColor: "#1a2238",
             borderWidth: 3,
           },
           label: { show: false },
@@ -39,18 +54,15 @@ export const MaterialPie = () => {
             itemStyle: {
               shadowBlur: 20,
               shadowOffsetX: 0,
-              shadowColor: 'rgba(0, 0, 0, 0.5)',
+              shadowColor: "rgba(0, 0, 0, 0.5)",
             },
           },
           labelLine: { show: false },
-          data: stats.map((s) => ({
-            value: s.area,
-            name: s.materialName,
-            itemStyle: { color: s.color },
-          })),
-          animationType: 'scale',
-          animationEasing: 'elasticOut',
+          data: pieData,
+          animationType: "scale",
+          animationEasing: "elasticOut",
           animationDelay: () => Math.random() * 200,
+          animationDuration: 1000,
         },
       ],
     };
@@ -86,12 +98,18 @@ export const MaterialPie = () => {
             <div key={item.materialId} className="flex items-center gap-2">
               <div
                 className="w-3 h-3 rounded-sm flex-shrink-0"
-                style={{ backgroundColor: item.color, boxShadow: `0 0 8px ${item.color}80` }}
+                style={{
+                  backgroundColor: item.color,
+                  boxShadow: `0 0 8px ${item.color}80`,
+                }}
               />
               <div className="flex-1 min-w-0">
-                <div className="text-xs text-text-primary truncate">{item.materialName}</div>
+                <div className="text-xs text-text-primary truncate">
+                  {item.materialName}
+                </div>
                 <div className="text-[10px] text-text-muted">
-                  {formatNumber(item.area, 0)}㎡ · {formatPercent(item.percentage, 0)}
+                  {formatNumber(item.area, 0)}㎡ ·{" "}
+                  {formatPercent(item.percentage, 0)}
                 </div>
               </div>
             </div>

@@ -1,16 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import * as echarts from 'echarts';
 
 export const useECharts = (option: echarts.EChartsOption | null) => {
   const chartRef = useRef<HTMLDivElement>(null);
   const chartInstance = useRef<echarts.ECharts | null>(null);
+  const disposedRef = useRef(false);
   const [ready, setReady] = useState(false);
+
+  const disposeChart = useCallback(() => {
+    if (chartInstance.current) {
+      chartInstance.current.dispose();
+      chartInstance.current = null;
+    }
+    disposedRef.current = true;
+    setReady(false);
+  }, []);
 
   useEffect(() => {
     if (!chartRef.current) return;
 
+    disposedRef.current = false;
+
     const initChart = () => {
-      if (!chartRef.current) return;
+      if (!chartRef.current || disposedRef.current) return;
       
       const width = chartRef.current.clientWidth;
       const height = chartRef.current.clientHeight;
@@ -20,6 +32,8 @@ export const useECharts = (option: echarts.EChartsOption | null) => {
         return;
       }
 
+      if (disposedRef.current) return;
+      
       chartInstance.current = echarts.init(chartRef.current);
       setReady(true);
     };
@@ -27,13 +41,17 @@ export const useECharts = (option: echarts.EChartsOption | null) => {
     const timer = setTimeout(initChart, 50);
 
     const handleResize = () => {
-      chartInstance.current?.resize();
+      if (!disposedRef.current && chartInstance.current) {
+        chartInstance.current.resize();
+      }
     };
 
     window.addEventListener('resize', handleResize);
 
     const resizeObserver = new ResizeObserver(() => {
-      chartInstance.current?.resize();
+      if (!disposedRef.current && chartInstance.current) {
+        chartInstance.current.resize();
+      }
     });
 
     if (chartRef.current) {
@@ -44,15 +62,23 @@ export const useECharts = (option: echarts.EChartsOption | null) => {
       clearTimeout(timer);
       window.removeEventListener('resize', handleResize);
       resizeObserver.disconnect();
-      chartInstance.current?.dispose();
-      chartInstance.current = null;
-      setReady(false);
+      disposeChart();
     };
-  }, []);
+  }, [disposeChart]);
 
   useEffect(() => {
-    if (ready && chartInstance.current && option) {
-      chartInstance.current.setOption(option, true);
+    if (!ready || !chartInstance.current || !option || disposedRef.current) {
+      return;
+    }
+
+    try {
+      chartInstance.current.setOption(option, {
+        notMerge: false,
+        lazyUpdate: false,
+        silent: false,
+      });
+    } catch (e) {
+      console.warn('ECharts setOption error:', e);
     }
   }, [ready, option]);
 

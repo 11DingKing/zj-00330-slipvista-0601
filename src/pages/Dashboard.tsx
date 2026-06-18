@@ -1,22 +1,27 @@
-import { useMemo } from 'react';
-import { useDashboardStore } from '@/store/useDashboardStore';
-import { useAutoRefresh } from '@/hooks/useAutoRefresh';
-import { computeOverallStats } from '@/utils/dataProcessor';
-import { HeaderBar } from '@/components/HeaderBar';
-import { GaugeChart } from '@/components/GaugeChart';
-import { DistrictRanking } from '@/components/DistrictRanking';
-import { MaterialPie } from '@/components/MaterialPie';
-import { TrendLine } from '@/components/TrendLine';
-import { ComplaintBar } from '@/components/ComplaintBar';
-import { CompletionList } from '@/components/CompletionList';
-import { DistrictModal } from '@/components/DistrictModal';
+import { useMemo } from "react";
+import { useDashboardStore } from "@/store/useDashboardStore";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
+import { computeOverallStats } from "@/utils/dataProcessor";
+import { HeaderBar } from "@/components/HeaderBar";
+import { GaugeChart } from "@/components/GaugeChart";
+import { DistrictRanking } from "@/components/DistrictRanking";
+import { MaterialPie } from "@/components/MaterialPie";
+import { TrendLine } from "@/components/TrendLine";
+import { ComplaintBar } from "@/components/ComplaintBar";
+import { CompletionList } from "@/components/CompletionList";
+import { DistrictModal } from "@/components/DistrictModal";
 
 export const Dashboard = () => {
-  const { districts, crossings, refreshTick, triggerRefresh } = useDashboardStore();
+  const { districts, crossings, refreshTick, triggerRefresh } =
+    useDashboardStore();
 
-  useAutoRefresh(() => {
-    triggerRefresh();
-  }, 5000, true);
+  useAutoRefresh(
+    () => {
+      triggerRefresh();
+    },
+    5000,
+    true,
+  );
 
   const overallStats = useMemo(() => {
     return computeOverallStats(districts, crossings);
@@ -26,7 +31,7 @@ export const Dashboard = () => {
     <div className="w-full h-full flex flex-col bg-bg-primary relative overflow-hidden">
       <div className="absolute inset-0 bg-grid pointer-events-none" />
       <div className="absolute inset-0 bg-radial-glow pointer-events-none" />
-      
+
       <div className="absolute top-20 left-10 w-72 h-72 bg-accent-orange/5 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-10 right-20 w-96 h-96 bg-accent-gold/5 rounded-full blur-3xl pointer-events-none" />
 
@@ -34,8 +39,8 @@ export const Dashboard = () => {
         <HeaderBar />
 
         <main className="flex-1 p-6 pt-2 overflow-hidden">
-          <div className="h-full grid grid-cols-12 gap-4">
-            <div className="col-span-3 row-span-2">
+          <div className="h-full grid grid-cols-12 grid-rows-2 gap-4">
+            <div className="col-span-3 row-span-1">
               <GaugeChart
                 value={overallStats.completedCrossings}
                 max={overallStats.totalCrossings}
@@ -51,7 +56,7 @@ export const Dashboard = () => {
               <DistrictRanking />
             </div>
 
-            <div className="col-span-3 row-span-2">
+            <div className="col-span-3 row-span-1">
               <GaugeChart
                 value={overallStats.coverage}
                 max={1}
@@ -63,19 +68,19 @@ export const Dashboard = () => {
               />
             </div>
 
-            <div className="col-span-3 row-span-2">
+            <div className="col-span-3 row-span-1">
               <MaterialPie />
             </div>
 
-            <div className="col-span-3 row-span-2">
+            <div className="col-span-3 row-span-1">
               <TrendLine />
             </div>
 
-            <div className="col-span-3 row-span-2">
+            <div className="col-span-3 row-span-1">
               <ComplaintBar />
             </div>
 
-            <div className="col-span-3 row-span-2">
+            <div className="col-span-3 row-span-1">
               <CompletionList />
             </div>
           </div>
