@@ -1,21 +1,29 @@
-import { useMemo } from 'react';
-import { MapPin, Trophy, ChevronRight } from 'lucide-react';
-import { useDashboardStore } from '@/store/useDashboardStore';
-import { computeDistrictStats } from '@/utils/dataProcessor';
-import { formatPercent } from '@/utils/formatters';
+import { useMemo } from "react";
+import { MapPin, Trophy, ChevronRight } from "lucide-react";
+import { useDashboardStore } from "@/store/useDashboardStore";
+import { computeDistrictStats } from "@/utils/dataProcessor";
+import { formatPercent } from "@/utils/formatters";
+import type { Crossing } from "@/types";
 
-export const DistrictRanking = () => {
-  const { districts, crossings, refreshTick, setSelectedDistrict } = useDashboardStore();
+interface DistrictRankingProps {
+  crossings: Crossing[];
+}
+
+export const DistrictRanking = ({ crossings }: DistrictRankingProps) => {
+  const { districts, refreshTick, setSelectedDistrict } = useDashboardStore();
 
   const stats = useMemo(() => {
     return computeDistrictStats(districts, crossings);
   }, [districts, crossings, refreshTick]);
 
   const getRankBadgeClass = (rank: number) => {
-    if (rank === 1) return 'bg-gradient-to-r from-accent-gold to-yellow-400 text-bg-primary shadow-glow-gold';
-    if (rank === 2) return 'bg-gradient-to-r from-gray-300 to-gray-400 text-bg-primary';
-    if (rank === 3) return 'bg-gradient-to-r from-amber-600 to-amber-700 text-white';
-    return 'bg-bg-secondary text-text-secondary border border-border-glow';
+    if (rank === 1)
+      return "bg-gradient-to-r from-accent-gold to-yellow-400 text-bg-primary shadow-glow-gold";
+    if (rank === 2)
+      return "bg-gradient-to-r from-gray-300 to-gray-400 text-bg-primary";
+    if (rank === 3)
+      return "bg-gradient-to-r from-amber-600 to-amber-700 text-white";
+    return "bg-bg-secondary text-text-secondary border border-border-glow";
   };
 
   return (
@@ -38,7 +46,9 @@ export const DistrictRanking = () => {
             className="group flex items-center gap-3 p-2.5 rounded-lg border border-transparent hover:border-accent-orange/30 hover:bg-accent-orange/5 cursor-pointer transition-all duration-300"
             style={{ animationDelay: `${index * 50}ms` }}
           >
-            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${getRankBadgeClass(item.rank)}`}>
+            <div
+              className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${getRankBadgeClass(item.rank)}`}
+            >
               {item.rank <= 3 ? <Trophy className="w-3.5 h-3.5" /> : item.rank}
             </div>
 

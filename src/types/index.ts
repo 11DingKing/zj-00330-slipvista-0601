@@ -4,7 +4,7 @@ export interface District {
   totalCrossings: number;
 }
 
-export type CrossingStatus = 'completed' | 'inProgress' | 'pending';
+export type CrossingStatus = "completed" | "inProgress" | "pending";
 
 export interface Crossing {
   id: string;
@@ -24,7 +24,14 @@ export interface Material {
   color: string;
 }
 
-export type TimeRange = 'week' | 'month';
+export type TimeRange = "week" | "month" | "timeline";
+
+export interface TimelineMonth {
+  key: string;
+  label: string;
+  year: number;
+  month: number;
+}
 
 export interface DashboardState {
   districts: District[];
@@ -34,6 +41,10 @@ export interface DashboardState {
   selectedDistrictId: string | null;
   lastUpdated: number;
   refreshTick: number;
+  timelineMonths: TimelineMonth[];
+  currentMonthIndex: number;
+  isTimelinePlaying: boolean;
+  selectedMaterialId: string | null;
 }
 
 export interface DashboardActions {
@@ -41,6 +52,9 @@ export interface DashboardActions {
   setSelectedDistrict: (id: string | null) => void;
   triggerRefresh: () => void;
   resetData: () => void;
+  setCurrentMonthIndex: (index: number) => void;
+  toggleTimelinePlay: () => void;
+  setSelectedMaterialId: (id: string | null) => void;
 }
 
 export interface DistrictStats {
@@ -83,4 +97,15 @@ export interface CompletionItem {
   materialName: string;
   area: number;
   completedAt: Date;
+}
+
+export interface MaterialDrillDownItem {
+  id: string;
+  crossingName: string;
+  districtName: string;
+  area: number;
+  complaintsBefore: number;
+  complaintsAfter: number;
+  reduction: number;
+  completedAt: string;
 }

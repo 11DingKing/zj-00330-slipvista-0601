@@ -1,11 +1,21 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
-import * as echarts from 'echarts';
+import { useEffect, useRef, useState, useCallback } from "react";
+import * as echarts from "echarts";
 
-export const useECharts = (option: echarts.EChartsOption | null) => {
+interface EChartsHookOptions {
+  onClick?: (params: echarts.ECElementEvent) => void;
+}
+
+export const useECharts = (
+  option: echarts.EChartsOption | null,
+  hookOptions?: EChartsHookOptions,
+) => {
   const chartRef = useRef<HTMLDivElement>(null);
   const chartInstance = useRef<echarts.ECharts | null>(null);
   const disposedRef = useRef(false);
   const [ready, setReady] = useState(false);
+  const onClickRef = useRef(hookOptions?.onClick);
+
+  onClickRef.current = hookOptions?.onClick;
 
   const disposeChart = useCallback(() => {
     if (chartInstance.current) {
@@ -23,17 +33,17 @@ export const useECharts = (option: echarts.EChartsOption | null) => {
 
     const initChart = () => {
       if (!chartRef.current || disposedRef.current) return;
-      
+
       const width = chartRef.current.clientWidth;
       const height = chartRef.current.clientHeight;
-      
+
       if (width === 0 || height === 0) {
         requestAnimationFrame(initChart);
         return;
       }
 
       if (disposedRef.current) return;
-      
+
       chartInstance.current = echarts.init(chartRef.current);
       setReady(true);
     };
@@ -46,7 +56,7 @@ export const useECharts = (option: echarts.EChartsOption | null) => {
       }
     };
 
-    window.addEventListener('resize', handleResize);
+    window.addEventListener("resize", handleResize);
 
     const resizeObserver = new ResizeObserver(() => {
       if (!disposedRef.current && chartInstance.current) {
@@ -60,11 +70,27 @@ export const useECharts = (option: echarts.EChartsOption | null) => {
 
     return () => {
       clearTimeout(timer);
-      window.removeEventListener('resize', handleResize);
+      window.removeEventListener("resize", handleResize);
       resizeObserver.disconnect();
       disposeChart();
     };
   }, [disposeChart]);
+
+  useEffect(() => {
+    if (!ready || !chartInstance.current) return;
+
+    const chart = chartInstance.current;
+
+    const handler = (params: echarts.ECElementEvent) => {
+      onClickRef.current?.(params);
+    };
+
+    chart.on("click", handler);
+
+    return () => {
+      chart.off("click", handler);
+    };
+  }, [ready]);
 
   useEffect(() => {
     if (!ready || !chartInstance.current || !option || disposedRef.current) {
@@ -78,7 +104,7 @@ export const useECharts = (option: echarts.EChartsOption | null) => {
         silent: false,
       });
     } catch (e) {
-      console.warn('ECharts setOption error:', e);
+      console.warn("ECharts setOption error:", e);
     }
   }, [ready, option]);
 

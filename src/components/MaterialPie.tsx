@@ -1,13 +1,18 @@
-import { useMemo } from "react";
+import { useMemo, useCallback } from "react";
 import * as echarts from "echarts";
 import { Layers } from "lucide-react";
 import { useDashboardStore } from "@/store/useDashboardStore";
 import { useECharts } from "@/hooks/useECharts";
 import { computeMaterialStats } from "@/utils/dataProcessor";
 import { formatNumber, formatPercent } from "@/utils/formatters";
+import type { Crossing } from "@/types";
 
-export const MaterialPie = () => {
-  const { crossings, materials, refreshTick } = useDashboardStore();
+interface MaterialPieProps {
+  crossings: Crossing[];
+}
+
+export const MaterialPie = ({ crossings }: MaterialPieProps) => {
+  const { materials, refreshTick, setSelectedMaterialId } = useDashboardStore();
 
   const stats = useMemo(() => {
     return computeMaterialStats(crossings, materials);
@@ -16,6 +21,18 @@ export const MaterialPie = () => {
   const totalArea = useMemo(() => {
     return stats.reduce((sum, s) => sum + s.area, 0);
   }, [stats]);
+
+  const handleClick = useCallback(
+    (params: echarts.ECElementEvent) => {
+      if (params.componentType === "series" && params.seriesType === "pie") {
+        const material = stats.find((s) => s.materialName === params.name);
+        if (material) {
+          setSelectedMaterialId(material.materialId);
+        }
+      }
+    },
+    [stats, setSelectedMaterialId],
+  );
 
   const option = useMemo<echarts.EChartsOption>(() => {
     const pieData =
@@ -68,7 +85,9 @@ export const MaterialPie = () => {
     };
   }, [stats]);
 
-  const chartRef = useECharts(option);
+  const chartRef = useECharts(option, {
+    onClick: handleClick,
+  });
 
   return (
     <div className="dashboard-card p-6 h-full flex flex-col">
@@ -80,6 +99,7 @@ export const MaterialPie = () => {
       <div className="card-title">
         <Layers className="w-4 h-4 text-accent-orange" />
         <span>标线材料使用占比</span>
+        <span className="ml-auto text-[10px] text-text-muted">点击下钻</span>
       </div>
 
       <div className="flex-1 flex gap-4 min-h-0">
@@ -95,7 +115,11 @@ export const MaterialPie = () => {
 
         <div className="w-40 flex flex-col justify-center gap-2.5 overflow-y-auto">
           {stats.map((item) => (
-            <div key={item.materialId} className="flex items-center gap-2">
+            <div
+              key={item.materialId}
+              className="flex items-center gap-2 cursor-pointer hover:bg-accent-orange/5 rounded p-1 transition-colors"
+              onClick={() => setSelectedMaterialId(item.materialId)}
+            >
               <div
                 className="w-3 h-3 rounded-sm flex-shrink-0"
                 style={{

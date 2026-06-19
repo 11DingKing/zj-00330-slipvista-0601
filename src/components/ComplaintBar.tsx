@@ -4,9 +4,14 @@ import { AlertTriangle } from "lucide-react";
 import { useDashboardStore } from "@/store/useDashboardStore";
 import { useECharts } from "@/hooks/useECharts";
 import { computeComplaintData } from "@/utils/dataProcessor";
+import type { Crossing } from "@/types";
 
-export const ComplaintBar = () => {
-  const { districts, crossings, refreshTick } = useDashboardStore();
+interface ComplaintBarProps {
+  crossings: Crossing[];
+}
+
+export const ComplaintBar = ({ crossings }: ComplaintBarProps) => {
+  const { districts, refreshTick } = useDashboardStore();
 
   const complaintData = useMemo(() => {
     return computeComplaintData(districts, crossings).slice(0, 6);

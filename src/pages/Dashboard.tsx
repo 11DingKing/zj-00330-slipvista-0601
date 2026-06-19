@@ -1,7 +1,10 @@
 import { useMemo } from "react";
 import { useDashboardStore } from "@/store/useDashboardStore";
 import { useAutoRefresh } from "@/hooks/useAutoRefresh";
-import { computeOverallStats } from "@/utils/dataProcessor";
+import {
+  computeOverallStats,
+  getCrossingsAtMonth,
+} from "@/utils/dataProcessor";
 import { HeaderBar } from "@/components/HeaderBar";
 import { GaugeChart } from "@/components/GaugeChart";
 import { DistrictRanking } from "@/components/DistrictRanking";
@@ -10,10 +13,20 @@ import { TrendLine } from "@/components/TrendLine";
 import { ComplaintBar } from "@/components/ComplaintBar";
 import { CompletionList } from "@/components/CompletionList";
 import { DistrictModal } from "@/components/DistrictModal";
+import { Timeline } from "@/components/Timeline";
+import { MaterialDrillDown } from "@/components/MaterialDrillDown";
 
 export const Dashboard = () => {
-  const { districts, crossings, refreshTick, triggerRefresh } =
-    useDashboardStore();
+  const {
+    districts,
+    crossings,
+    materials,
+    timelineMonths,
+    currentMonthIndex,
+    timeRange,
+    refreshTick,
+    triggerRefresh,
+  } = useDashboardStore();
 
   useAutoRefresh(
     () => {
@@ -23,9 +36,17 @@ export const Dashboard = () => {
     true,
   );
 
+  const effectiveCrossings = useMemo(() => {
+    if (timeRange === "timeline" && timelineMonths.length > 0) {
+      const month = timelineMonths[currentMonthIndex];
+      return getCrossingsAtMonth(crossings, month);
+    }
+    return crossings;
+  }, [crossings, timeRange, timelineMonths, currentMonthIndex, refreshTick]);
+
   const overallStats = useMemo(() => {
-    return computeOverallStats(districts, crossings);
-  }, [districts, crossings, refreshTick]);
+    return computeOverallStats(districts, effectiveCrossings);
+  }, [districts, effectiveCrossings]);
 
   return (
     <div className="w-full h-full flex flex-col bg-bg-primary relative overflow-hidden">
@@ -38,7 +59,7 @@ export const Dashboard = () => {
       <div className="relative z-10 flex flex-col h-full">
         <HeaderBar />
 
-        <main className="flex-1 p-6 pt-2 overflow-hidden">
+        <main className="flex-1 p-6 pt-2 pb-0 overflow-hidden">
           <div className="h-full grid grid-cols-12 grid-rows-2 gap-4">
             <div className="col-span-3 row-span-1">
               <GaugeChart
@@ -53,7 +74,7 @@ export const Dashboard = () => {
             </div>
 
             <div className="col-span-6 row-span-1">
-              <DistrictRanking />
+              <DistrictRanking crossings={effectiveCrossings} />
             </div>
 
             <div className="col-span-3 row-span-1">
@@ -69,25 +90,28 @@ export const Dashboard = () => {
             </div>
 
             <div className="col-span-3 row-span-1">
-              <MaterialPie />
+              <MaterialPie crossings={effectiveCrossings} />
             </div>
 
             <div className="col-span-3 row-span-1">
-              <TrendLine />
+              <TrendLine crossings={effectiveCrossings} />
             </div>
 
             <div className="col-span-3 row-span-1">
-              <ComplaintBar />
+              <ComplaintBar crossings={effectiveCrossings} />
             </div>
 
             <div className="col-span-3 row-span-1">
-              <CompletionList />
+              <CompletionList crossings={effectiveCrossings} />
             </div>
           </div>
         </main>
+
+        <Timeline />
       </div>
 
       <DistrictModal />
+      <MaterialDrillDown />
     </div>
   );
 };

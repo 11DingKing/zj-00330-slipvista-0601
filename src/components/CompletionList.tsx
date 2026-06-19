@@ -1,11 +1,16 @@
-import { useMemo, useRef, useEffect } from 'react';
-import { CheckCircle, MapPin } from 'lucide-react';
-import { useDashboardStore } from '@/store/useDashboardStore';
-import { computeRecentCompletions } from '@/utils/dataProcessor';
-import { formatShortDateTime } from '@/utils/formatters';
+import { useMemo, useRef, useEffect } from "react";
+import { CheckCircle, MapPin } from "lucide-react";
+import { useDashboardStore } from "@/store/useDashboardStore";
+import { computeRecentCompletions } from "@/utils/dataProcessor";
+import { formatShortDateTime } from "@/utils/formatters";
+import type { Crossing } from "@/types";
 
-export const CompletionList = () => {
-  const { districts, crossings, materials, refreshTick } = useDashboardStore();
+interface CompletionListProps {
+  crossings: Crossing[];
+}
+
+export const CompletionList = ({ crossings }: CompletionListProps) => {
+  const { districts, materials, refreshTick } = useDashboardStore();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const items = useMemo(() => {
@@ -39,13 +44,13 @@ export const CompletionList = () => {
       animationId = requestAnimationFrame(animate);
     };
 
-    container.addEventListener('mouseenter', handleMouseEnter);
-    container.addEventListener('mouseleave', handleMouseLeave);
+    container.addEventListener("mouseenter", handleMouseEnter);
+    container.addEventListener("mouseleave", handleMouseLeave);
 
     return () => {
       cancelAnimationFrame(animationId);
-      container.removeEventListener('mouseenter', handleMouseEnter);
-      container.removeEventListener('mouseleave', handleMouseLeave);
+      container.removeEventListener("mouseenter", handleMouseEnter);
+      container.removeEventListener("mouseleave", handleMouseLeave);
     };
   }, [items.length]);
 
@@ -68,10 +73,13 @@ export const CompletionList = () => {
         </div>
       </div>
 
-      <div 
+      <div
         ref={scrollRef}
         className="flex-1 overflow-hidden relative"
-        style={{ maskImage: 'linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)' }}
+        style={{
+          maskImage:
+            "linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)",
+        }}
       >
         <div className="flex flex-col gap-2">
           {duplicatedItems.map((item, index) => (

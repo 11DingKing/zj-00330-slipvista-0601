@@ -4,13 +4,24 @@ import { TrendingUp } from "lucide-react";
 import { useDashboardStore } from "@/store/useDashboardStore";
 import { useECharts } from "@/hooks/useECharts";
 import { computeTrendData } from "@/utils/dataProcessor";
+import type { Crossing } from "@/types";
 
-export const TrendLine = () => {
-  const { crossings, timeRange, refreshTick } = useDashboardStore();
+interface TrendLineProps {
+  crossings: Crossing[];
+}
+
+export const TrendLine = ({ crossings }: TrendLineProps) => {
+  const { timeRange, timelineMonths, currentMonthIndex, refreshTick } =
+    useDashboardStore();
 
   const trendData = useMemo(() => {
-    return computeTrendData(crossings, timeRange);
-  }, [crossings, timeRange, refreshTick]);
+    return computeTrendData(
+      crossings,
+      timeRange,
+      timelineMonths,
+      currentMonthIndex,
+    );
+  }, [crossings, timeRange, timelineMonths, currentMonthIndex, refreshTick]);
 
   const option = useMemo<echarts.EChartsOption>(() => {
     const xData =
@@ -103,6 +114,12 @@ export const TrendLine = () => {
 
   const chartRef = useECharts(option);
 
+  const getTitle = () => {
+    if (timeRange === "week") return "近一周新增防滑斑马线趋势";
+    if (timeRange === "month") return "近一月新增防滑斑马线趋势";
+    return "改造推进月度趋势";
+  };
+
   return (
     <div className="dashboard-card p-6 h-full flex flex-col">
       <div className="corner-decoration corner-tl" />
@@ -112,9 +129,7 @@ export const TrendLine = () => {
 
       <div className="card-title">
         <TrendingUp className="w-4 h-4 text-accent-orange" />
-        <span>
-          {timeRange === "week" ? "近一周" : "近一月"}新增防滑斑马线趋势
-        </span>
+        <span>{getTitle()}</span>
       </div>
 
       <div ref={chartRef} className="flex-1 min-h-0" />
