@@ -12,7 +12,7 @@ import { useDashboardStore } from "@/store/useDashboardStore";
 import {
   getCrossingsByDistrict,
   computeDistrictStats,
-  getCrossingsAtMonth,
+  getEffectiveCrossings,
 } from "@/utils/dataProcessor";
 import { formatDate } from "@/utils/formatters";
 
@@ -51,10 +51,12 @@ export const DistrictModal = () => {
   } = useDashboardStore();
 
   const effectiveCrossings = useMemo(() => {
-    if (timeRange === "timeline" && timelineMonths.length > 0) {
-      return getCrossingsAtMonth(crossings, timelineMonths[currentMonthIndex]);
-    }
-    return crossings;
+    return getEffectiveCrossings(
+      crossings,
+      timeRange,
+      timelineMonths,
+      currentMonthIndex,
+    );
   }, [crossings, timeRange, timelineMonths, currentMonthIndex, refreshTick]);
 
   const district = useMemo(() => {

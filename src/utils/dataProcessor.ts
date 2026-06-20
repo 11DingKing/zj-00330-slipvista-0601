@@ -13,6 +13,70 @@ import type {
 } from "@/types";
 import { getMonthLabel, formatShortDateTime } from "./formatters";
 
+/* -------------------------------------------------------------------------- */
+/* 公共过滤/聚合 helpers                                                      */
+/* -------------------------------------------------------------------------- */
+
+const filterCompleted = (crossings: Crossing[]): Crossing[] =>
+  crossings.filter((c) => c.status === "completed");
+
+const filterCompletedWithDate = (
+  crossings: Crossing[],
+): (Crossing & { completedDate: Date })[] =>
+  crossings
+    .filter((c) => c.status === "completed" && c.completedAt)
+    .map((c) => ({ ...c, completedDate: new Date(c.completedAt) }))
+    .sort((a, b) => a.completedDate.getTime() - b.completedDate.getTime());
+
+const filterByDistrict = (
+  crossings: Crossing[],
+  districtId: string,
+): Crossing[] => crossings.filter((c) => c.districtId === districtId);
+
+const filterCompletedByDistrict = (
+  crossings: Crossing[],
+  districtId: string,
+): Crossing[] =>
+  filterCompleted(crossings).filter((c) => c.districtId === districtId);
+
+const filterByMaterial = (
+  crossings: Crossing[],
+  materialId: string,
+): Crossing[] => crossings.filter((c) => c.material === materialId);
+
+const filterCompletedByMaterial = (
+  crossings: Crossing[],
+  materialId: string,
+): Crossing[] =>
+  filterCompleted(crossings).filter((c) => c.material === materialId);
+
+const sumBy = <T>(items: T[], getter: (item: T) => number): number =>
+  items.reduce((sum, item) => sum + getter(item), 0);
+
+const countByStatus = (crossings: Crossing[], status: Crossing["status"]) =>
+  crossings.filter((c) => c.status === status).length;
+
+/* -------------------------------------------------------------------------- */
+/* 导出：公共 effectiveCrossings 计算（Dashboard 与 DistrictModal 共用）        */
+/* -------------------------------------------------------------------------- */
+
+export const getEffectiveCrossings = (
+  crossings: Crossing[],
+  timeRange: TimeRange,
+  timelineMonths: TimelineMonth[],
+  currentMonthIndex: number,
+): Crossing[] => {
+  if (timeRange === "timeline" && timelineMonths.length > 0) {
+    const month = timelineMonths[currentMonthIndex];
+    return getCrossingsAtMonth(crossings, month);
+  }
+  return crossings;
+};
+
+/* -------------------------------------------------------------------------- */
+/* 原有导出函数（保持对外签名不变，内部改用 helpers）                          */
+/* -------------------------------------------------------------------------- */
+
 export const getCrossingsAtMonth = (
   crossings: Crossing[],
   month: TimelineMonth,
@@ -50,18 +114,10 @@ export const computeDistrictStats = (
   crossings: Crossing[],
 ): DistrictStats[] => {
   const stats = districts.map((district) => {
-    const districtCrossings = crossings.filter(
-      (c) => c.districtId === district.id,
-    );
-    const completed = districtCrossings.filter(
-      (c) => c.status === "completed",
-    ).length;
-    const inProgress = districtCrossings.filter(
-      (c) => c.status === "inProgress",
-    ).length;
-    const pending = districtCrossings.filter(
-      (c) => c.status === "pending",
-    ).length;
+    const districtCrossings = filterByDistrict(crossings, district.id);
+    const completed = countByStatus(districtCrossings, "completed");
+    const inProgress = countByStatus(districtCrossings, "inProgress");
+    const pending = countByStatus(districtCrossings, "pending");
     const coverage =
       district.totalCrossings > 0 ? completed / district.totalCrossings : 0;
 
@@ -87,16 +143,9 @@ export const computeOverallStats = (
   districts: District[],
   crossings: Crossing[],
 ) => {
-  const totalCrossings = districts.reduce(
-    (sum, d) => sum + d.totalCrossings,
-    0,
-  );
-  const completedCrossings = crossings.filter(
-    (c) => c.status === "completed",
-  ).length;
-  const inProgressCrossings = crossings.filter(
-    (c) => c.status === "inProgress",
-  ).length;
+  const totalCrossings = sumBy(districts, (d) => d.totalCrossings);
+  const completedCrossings = countByStatus(crossings, "completed");
+  const inProgressCrossings = countByStatus(crossings, "inProgress");
   const coverage = totalCrossings > 0 ? completedCrossings / totalCrossings : 0;
 
   return {
@@ -111,16 +160,14 @@ export const computeMaterialStats = (
   crossings: Crossing[],
   materials: Material[],
 ): MaterialStats[] => {
-  const completed = crossings.filter((c) => c.status === "completed");
-  const totalArea = completed.reduce((sum, c) => sum + c.area, 0);
+  const completed = filterCompleted(crossings);
+  const totalArea = sumBy(completed, (c) => c.area);
 
   return materials
     .map((material) => {
-      const materialCrossings = completed.filter(
-        (c) => c.material === material.id,
-      );
+      const materialCrossings = filterByMaterial(completed, material.id);
       const count = materialCrossings.length;
-      const area = materialCrossings.reduce((sum, c) => sum + c.area, 0);
+      const area = sumBy(materialCrossings, (c) => c.area);
       const percentage = totalArea > 0 ? area / totalArea : 0;
 
       return {
@@ -141,20 +188,13 @@ export const computeTrendData = (
   timelineMonths?: TimelineMonth[],
   currentMonthIndex?: number,
 ): TrendDataPoint[] => {
-  const completed = crossings
-    .filter((c) => c.status === "completed" && c.completedAt)
-    .map((c) => ({
-      ...c,
-      completedDate: new Date(c.completedAt),
-    }))
-    .sort((a, b) => a.completedDate.getTime() - b.completedDate.getTime());
+  const completed = filterCompletedWithDate(crossings);
 
   if (
     timeRange === "timeline" &&
     timelineMonths &&
     currentMonthIndex !== undefined
   ) {
-    const upToMonth = timelineMonths[currentMonthIndex];
     return timelineMonths.slice(0, currentMonthIndex + 1).map((m) => {
       const monthStart = new Date(m.year, m.month - 1, 1);
       const monthEnd = new Date(m.year, m.month, 1);
@@ -211,17 +251,12 @@ export const computeComplaintData = (
 ): ComplaintData[] => {
   return districts
     .map((district) => {
-      const districtCompleted = crossings.filter(
-        (c) => c.districtId === district.id && c.status === "completed",
+      const districtCompleted = filterCompletedByDistrict(
+        crossings,
+        district.id,
       );
-      const before = districtCompleted.reduce(
-        (sum, c) => sum + c.complaintsBefore,
-        0,
-      );
-      const after = districtCompleted.reduce(
-        (sum, c) => sum + c.complaintsAfter,
-        0,
-      );
+      const before = sumBy(districtCompleted, (c) => c.complaintsBefore);
+      const after = sumBy(districtCompleted, (c) => c.complaintsAfter);
       const reduction = before > 0 ? (before - after) / before : 0;
 
       return {
@@ -240,12 +275,7 @@ export const computeRecentCompletions = (
   materials: Material[],
   limit: number = 20,
 ): CompletionItem[] => {
-  const completed = crossings
-    .filter((c) => c.status === "completed" && c.completedAt)
-    .map((c) => ({
-      ...c,
-      completedDate: new Date(c.completedAt),
-    }))
+  const completed = filterCompletedWithDate(crossings)
     .sort((a, b) => b.completedDate.getTime() - a.completedDate.getTime())
     .slice(0, limit);
 
@@ -267,29 +297,24 @@ export const getCrossingsByDistrict = (
   crossings: Crossing[],
   materials: Material[],
 ) => {
-  return crossings
-    .filter((c) => c.districtId === districtId)
-    .map((c) => ({
-      ...c,
-      materialName: materials.find((m) => m.id === c.material)?.name || "未知",
-    }));
+  const materialMap = new Map(materials.map((m) => [m.id, m.name]));
+  return filterByDistrict(crossings, districtId).map((c) => ({
+    ...c,
+    materialName: materialMap.get(c.material) || "未知",
+  }));
 };
 
 export const computeMaterialDrillDown = (
   materialId: string,
   crossings: Crossing[],
   districts: District[],
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   materials: Material[],
 ): MaterialDrillDownItem[] => {
   const districtMap = new Map(districts.map((d) => [d.id, d.name]));
-  const materialName =
-    materials.find((m) => m.id === materialId)?.name || "未知";
 
-  return crossings
-    .filter(
-      (c) =>
-        c.material === materialId && c.status === "completed" && c.completedAt,
-    )
+  return filterCompletedByMaterial(crossings, materialId)
+    .filter((c) => c.completedAt)
     .map((c) => {
       const reduction =
         c.complaintsBefore > 0

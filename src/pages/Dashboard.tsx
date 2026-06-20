@@ -3,7 +3,7 @@ import { useDashboardStore } from "@/store/useDashboardStore";
 import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 import {
   computeOverallStats,
-  getCrossingsAtMonth,
+  getEffectiveCrossings,
 } from "@/utils/dataProcessor";
 import { HeaderBar } from "@/components/HeaderBar";
 import { GaugeChart } from "@/components/GaugeChart";
@@ -20,7 +20,6 @@ export const Dashboard = () => {
   const {
     districts,
     crossings,
-    materials,
     timelineMonths,
     currentMonthIndex,
     timeRange,
@@ -37,11 +36,12 @@ export const Dashboard = () => {
   );
 
   const effectiveCrossings = useMemo(() => {
-    if (timeRange === "timeline" && timelineMonths.length > 0) {
-      const month = timelineMonths[currentMonthIndex];
-      return getCrossingsAtMonth(crossings, month);
-    }
-    return crossings;
+    return getEffectiveCrossings(
+      crossings,
+      timeRange,
+      timelineMonths,
+      currentMonthIndex,
+    );
   }, [crossings, timeRange, timelineMonths, currentMonthIndex, refreshTick]);
 
   const overallStats = useMemo(() => {
